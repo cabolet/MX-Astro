@@ -1,0 +1,355 @@
+﻿/*
+ * Project : MX-Astro (McaAstroPlugin)
+ * File    : AstroBrowserBridge.cs
+ * Version : 00.001.001
+ * Purpose : Manages virtual menu state and local WebSocket communication with MCA-ASTRO in the active browser tab.
+ */
+namespace Loupedeck.McaAstroPlugin.Services
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Diagnostics;
+    using System.IO;
+    using System.Net;
+    using System.Net.WebSockets;
+    using System.Text;
+    using System.Text.Json;
+    using System.Threading;
+    using System.Threading.Tasks;
+
+    public sealed class AstroBrowserBridge
+    {
+        public static AstroBrowserBridge Instance { get; } = new();
+
+        private const String DefaultBaseUrl = "https://mca-astro.cabolet.net";
+        private const String ListenerPrefix = "http://127.0.0.1:58765/";
+
+        private readonly Object _sync = new();
+        private readonly Stack<MenuPageId> _history = new();
+        private readonly List<WebSocket> _clients = new();
+
+        private HttpListener _listener;
+        private CancellationTokenSource _cts;
+
+        public MenuPageId CurrentMenu { get; private set; } = MenuPageId.Main;
+        public String BaseUrl { get; private set; } = DefaultBaseUrl;
+
+        public Boolean IsBrowserConnected
+        {
+            get
+            {
+                lock (this._sync)
+                {
+                    this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
+                    return this._clients.Count > 0;
+                }
+            }
+        }
+
+        public event Action StateChanged;
+
+        private AstroBrowserBridge()
+        {
+            this.LoadConfig();
+        }
+
+        public void Start()
+        {
+            lock (this._sync)
+            {
+                if (this._listener != null)
+                {
+                    return;
+                }
+
+                this._cts = new CancellationTokenSource();
+                this._listener = new HttpListener();
+                this._listener.Prefixes.Add(ListenerPrefix);
+
+                try
+                {
+                    this._listener.Start();
+                    _ = Task.Run(() => this.AcceptLoopAsync(this._cts.Token));
+                    PluginLog.Info($"AstroBrowserBridge listening on {ListenerPrefix}");
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Error(ex, "Failed to start AstroBrowserBridge HttpListener");
+                    this._listener = null;
+                }
+            }
+        }
+
+        public void Stop()
+        {
+            lock (this._sync)
+            {
+                try
+                {
+                    this._cts?.Cancel();
+                    this._listener?.Stop();
+                    this._listener?.Close();
+                    foreach (var ws in this._clients)
+                    {
+                        try { ws.Dispose(); } catch { }
+                    }
+                    this._clients.Clear();
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Error(ex, "Error stopping AstroBrowserBridge");
+                }
+                finally
+                {
+                    this._listener = null;
+                    this._cts = null;
+                }
+            }
+        }
+
+        public void HandleSlotPress(Int32 slotIndex)
+        {
+            var item = AstroMenuDefinition.GetSlot(this.CurrentMenu, slotIndex);
+            if (item == null)
+            {
+                return;
+            }
+
+            if (item.IsBack)
+            {
+                this.GoBack();
+                return;
+            }
+
+            if (item.IsOpenBrowser)
+            {
+                this.OpenDefaultBrowser("/");
+                return;
+            }
+
+            if (!String.IsNullOrEmpty(item.UrlPath))
+            {
+                _ = this.NavigateOrOpenAsync(item.UrlPath);
+            }
+
+            if (item.TargetSubmenu.HasValue)
+            {
+                this.PushMenu(item.TargetSubmenu.Value);
+            }
+        }
+
+        private void PushMenu(MenuPageId nextMenu)
+        {
+            lock (this._sync)
+            {
+                if (this.CurrentMenu == nextMenu)
+                {
+                    return;
+                }
+
+                this._history.Push(this.CurrentMenu);
+                this.CurrentMenu = nextMenu;
+            }
+
+            this.StateChanged?.Invoke();
+        }
+
+        private void GoBack()
+        {
+            lock (this._sync)
+            {
+                this.CurrentMenu = this._history.Count > 0 ? this._history.Pop() : MenuPageId.Main;
+            }
+
+            this.StateChanged?.Invoke();
+        }
+
+        private void SyncMenuFromBrowser(String sectionName)
+        {
+            MenuPageId? target = sectionName?.ToUpperInvariant() switch
+            {
+                "HOROSCOPE" => MenuPageId.Horoscope,
+                "ADMIN" or "ADMINTOOLS" => MenuPageId.AdminTools,
+                "AI" => MenuPageId.Ai,
+                "HOME" or "KABALLA" or "ICHING" or "TAROT" or "ABOUT" => MenuPageId.Main,
+                _ => null
+            };
+
+            if (!target.HasValue)
+            {
+                return;
+            }
+
+            Boolean changed;
+            lock (this._sync)
+            {
+                changed = this.CurrentMenu != target.Value;
+                if (changed)
+                {
+                    if (target.Value == MenuPageId.Main)
+                    {
+                        this._history.Clear();
+                    }
+                    else if (this.CurrentMenu == MenuPageId.Main)
+                    {
+                        this._history.Push(MenuPageId.Main);
+                    }
+
+                    this.CurrentMenu = target.Value;
+                }
+            }
+
+            if (changed)
+            {
+                this.StateChanged?.Invoke();
+            }
+        }
+
+        private async Task NavigateOrOpenAsync(String urlPath)
+        {
+            var payload = JsonSerializer.Serialize(new { type = "navigate", path = urlPath });
+            var bytes = Encoding.UTF8.GetBytes(payload);
+            WebSocket activeSocket = null;
+
+            lock (this._sync)
+            {
+                this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
+                if (this._clients.Count > 0)
+                {
+                    activeSocket = this._clients[^1];
+                }
+            }
+
+            if (activeSocket != null)
+            {
+                try
+                {
+                    await activeSocket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Warning($"Failed to send navigate command to WebSocket: {ex.Message}");
+                }
+            }
+
+            this.OpenDefaultBrowser(urlPath);
+        }
+
+        private void OpenDefaultBrowser(String urlPath)
+        {
+            var normalizedPath = String.IsNullOrWhiteSpace(urlPath) ? "/" : urlPath;
+            var fullUrl = $"{this.BaseUrl.TrimEnd('/')}{(normalizedPath.StartsWith('/') ? normalizedPath : "/" + normalizedPath)}";
+            try
+            {
+                Process.Start(new ProcessStartInfo(fullUrl) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Error(ex, $"Failed to open browser URL {fullUrl}");
+            }
+        }
+
+        private async Task AcceptLoopAsync(CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested && this._listener != null)
+            {
+                try
+                {
+                    var context = await this._listener.GetContextAsync();
+                    if (context.Request.IsWebSocketRequest && context.Request.Url?.AbsolutePath == "/ws")
+                    {
+                        var wsContext = await context.AcceptWebSocketAsync(null);
+                        _ = Task.Run(() => this.HandleClientAsync(wsContext.WebSocket, ct), ct);
+                    }
+                    else
+                    {
+                        context.Response.StatusCode = 200;
+                        var okBytes = Encoding.UTF8.GetBytes("MCA-ASTRO MX Bridge OK");
+                        await context.Response.OutputStream.WriteAsync(okBytes, ct);
+                        context.Response.Close();
+                    }
+                }
+                catch (HttpListenerException) when (ct.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Warning($"AstroBrowserBridge accept error: {ex.Message}");
+                }
+            }
+        }
+
+        private async Task HandleClientAsync(WebSocket ws, CancellationToken ct)
+        {
+            lock (this._sync)
+            {
+                this._clients.Add(ws);
+            }
+            this.StateChanged?.Invoke();
+
+            var buffer = new Byte[4096];
+            try
+            {
+                while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
+                {
+                    var result = await ws.ReceiveAsync(buffer, ct);
+                    if (result.MessageType == WebSocketMessageType.Close)
+                    {
+                        break;
+                    }
+
+                    var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("type", out var typeProp) &&
+                        typeProp.GetString() == "section" &&
+                        doc.RootElement.TryGetProperty("section", out var secProp))
+                    {
+                        this.SyncMenuFromBrowser(secProp.GetString());
+                    }
+                }
+            }
+            catch
+            {
+                // Client disconnected normally.
+            }
+            finally
+            {
+                lock (this._sync)
+                {
+                    this._clients.Remove(ws);
+                }
+                this.StateChanged?.Invoke();
+                try { ws.Dispose(); } catch { }
+            }
+        }
+
+        private void LoadConfig()
+        {
+            try
+            {
+                var configPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Logi", "McaAstro", "config.json");
+                if (File.Exists(configPath))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(configPath));
+                    if (doc.RootElement.TryGetProperty("baseUrl", out var urlProp) &&
+                        !String.IsNullOrWhiteSpace(urlProp.GetString()))
+                    {
+                        this.BaseUrl = urlProp.GetString()!;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Warning($"Could not read McaAstro config.json: {ex.Message}");
+            }
+        }
+    }
+}
