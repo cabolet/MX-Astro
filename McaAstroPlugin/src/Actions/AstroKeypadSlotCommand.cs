@@ -22,11 +22,20 @@ namespace Loupedeck.McaAstroPlugin.Actions
             }
 
             AstroBrowserBridge.Instance.StateChanged += this.OnBridgeStateChanged;
+            AstroBrowserBridge.Instance.ConnectionStatusChanged += this.OnConnectionStatusChanged;
         }
 
         private void OnBridgeStateChanged()
         {
             this.ActionImageChanged();
+        }
+
+        private void OnConnectionStatusChanged()
+        {
+            if (AstroBrowserBridge.Instance.CurrentMenu == MenuPageId.Main)
+            {
+                this.ActionImageChanged("slot9");
+            }
         }
 
         protected override void RunCommand(String actionParameter)

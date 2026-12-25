@@ -47,6 +47,10 @@ namespace Loupedeck.McaAstroPlugin.Services
         }
 
         public event Action StateChanged;
+        public event Action ConnectionStatusChanged;
+
+        private Boolean _lastReportedConnected;
+        private CancellationTokenSource _disconnectDebounceCts;
 
         private AstroBrowserBridge()
         {
@@ -287,11 +291,23 @@ namespace Loupedeck.McaAstroPlugin.Services
 
         private async Task HandleClientAsync(WebSocket ws, CancellationToken ct)
         {
+            Boolean notifyConnected = false;
             lock (this._sync)
             {
+                this._disconnectDebounceCts?.Cancel();
+                this._disconnectDebounceCts = null;
                 this._clients.Add(ws);
+                if (!this._lastReportedConnected)
+                {
+                    this._lastReportedConnected = true;
+                    notifyConnected = true;
+                }
             }
-            this.StateChanged?.Invoke();
+
+            if (notifyConnected)
+            {
+                this.ConnectionStatusChanged?.Invoke();
+            }
 
             var buffer = new Byte[4096];
             try
@@ -320,12 +336,50 @@ namespace Loupedeck.McaAstroPlugin.Services
             }
             finally
             {
+                CancellationTokenSource debounceCts = null;
                 lock (this._sync)
                 {
                     this._clients.Remove(ws);
+                    this._clients.RemoveAll(c => c.State != WebSocketState.Open);
+                    if (this._clients.Count == 0 && this._lastReportedConnected)
+                    {
+                        this._disconnectDebounceCts?.Cancel();
+                        this._disconnectDebounceCts = new CancellationTokenSource();
+                        debounceCts = this._disconnectDebounceCts;
+                    }
                 }
-                this.StateChanged?.Invoke();
+
                 try { ws.Dispose(); } catch { }
+
+                if (debounceCts != null)
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await Task.Delay(1500, debounceCts.Token);
+                            Boolean shouldNotify = false;
+                            lock (this._sync)
+                            {
+                                this._clients.RemoveAll(c => c.State != WebSocketState.Open);
+                                if (this._clients.Count == 0 && this._lastReportedConnected)
+                                {
+                                    this._lastReportedConnected = false;
+                                    shouldNotify = true;
+                                }
+                            }
+
+                            if (shouldNotify)
+                            {
+                                this.ConnectionStatusChanged?.Invoke();
+                            }
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            // Reconnected quickly during page navigation.
+                        }
+                    });
+                }
             }
         }
 
