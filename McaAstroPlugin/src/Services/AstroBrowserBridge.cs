@@ -213,6 +213,31 @@ namespace Loupedeck.McaAstroPlugin.Services
             }
         }
 
+        public async Task BroadcastZoomAsync(Int32 diff, Boolean reset)
+        {
+            var payload = JsonSerializer.Serialize(new { type = "zoom", delta = diff, reset });
+            var bytes = Encoding.UTF8.GetBytes(payload);
+            List<WebSocket> sockets;
+
+            lock (this._sync)
+            {
+                this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
+                sockets = new List<WebSocket>(this._clients);
+            }
+
+            foreach (var ws in sockets)
+            {
+                try
+                {
+                    await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                }
+                catch
+                {
+                    // Ignore stale sockets during broadcast.
+                }
+            }
+        }
+
         private async Task SendActionOrOpenAsync(String actionName, String fallbackPath)
         {
             var payload = JsonSerializer.Serialize(new { type = "action", action = actionName, fallbackPath });

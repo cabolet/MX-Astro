@@ -17,3 +17,7 @@
 ### 4. HoroscopeRadix Submenu & Directe Chart/Progression Acties (`v00.001.022`)
 - `MenuPageId.HoroscopeRadix` toegevoegd achter knop 6 (*Horoscope*) van het Horoscope-submenu met: `Radix`, `Progress Year`, `Progress Day`, `Interpretation`, `Chart`, `Progressions`, `Progression Chart` en `Back` (Slot 9).
 - `AstroBrowserBridge.cs` en `mx_astro_bridge.js` uitgebreid met `action`-commando's (`openChart`, `openProgressions`, `openProgressionChart`), inclusief `sessionStorage` fallback als de actie vanaf een ander tabblad wordt ingedrukt.
+
+### 5. MX Dialpad Chart Zoom (`v00.001.025`)
+- `AstroZoomAdjustment.cs` (`PluginDynamicAdjustment` met reset naar `100%`) toegevoegd voor het Logitech MX Dialpad.
+- `AstroBrowserBridge.cs` (`BroadcastZoomAsync`) stuurt zoom-stappen (`50%`–`200%`) door naar alle actieve tabbladen/popups (`mx_astro_bridge.js` + `Chart_Wrapper.cshtml` popup-mode).
