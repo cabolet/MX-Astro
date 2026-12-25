@@ -64,7 +64,7 @@ namespace Loupedeck.McaAstroPlugin.Services
                 {
                     new("Home", "/", null, "#38bdf8", AstroIconKind.Home),
                     new("Kaballa", "/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc", null, "#a855f7", AstroIconKind.Kaballa),
-                    new("Horoscope", "/FRAMESET/CONTENT/HoroscopeRadix?horoTab=Main", MenuPageId.Horoscope, "#f59e0b", AstroIconKind.HoroscopeWheel),
+                    new("Horoscope", "/frameset/content/horoscope?horoTab=Main", MenuPageId.Horoscope, "#f59e0b", AstroIconKind.HoroscopeWheel),
                     new("iChing", "/FRAMESET/CONTENT/iching", null, "#10b981", AstroIconKind.IChing),
                     new("Tarot", "/FRAMESET/CONTENT/tarot", null, "#ec4899", AstroIconKind.Tarot),
                     new("About", "/FRAMESET/CONTENT/AboutUs", null, "#94a3b8", AstroIconKind.About),
