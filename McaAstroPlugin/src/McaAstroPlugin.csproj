@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <PackageReference Include="LogiPluginApi" Version="6.*" ExcludeAssets="runtime;native" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <Target Name="CopyPackage" AfterTargets="PostBuildEvent">

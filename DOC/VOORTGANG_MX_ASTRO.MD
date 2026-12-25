@@ -9,3 +9,7 @@
 ### 2. Custom Tile Graphics & Zonder Waarschuwing (`v00.001.008`)
 - `AstroTileRenderer.cs` toegevoegd met thema-gekleurde vector-iconen, accentbalken en statusindicator voor alle `Main`-, `Horoscope`-, `AdminTools`- en `AI`-tegels.
 - `LogiPluginService` herstart met `devmode = true` en `McaAstroPlugin.lplug4` (`v00.001.008`) opnieuw verpakt en geverifieerd; de knoppen draaien nu zonder `!`-waarschuwing op het MX Creative Keypad.
+
+### 3. NuGet Security Fix & GitHub Push (`v00.001.018`)
+- `YamlDotNet 18.1.2` toegevoegd aan `McaAstroPlugin.csproj` (lost `NU1903` op), dubbele `obj\`-map opgeschoond, `Release` build + `logiplugintool pack` + `verify` + live reload in `LogiPluginService` geverifieerd (`0 Error(s)`).
+- Repository `MX-Astro` gekoppeld aan `https://github.com/cabolet/MX-Astro.git` en gepusht naar `main`.

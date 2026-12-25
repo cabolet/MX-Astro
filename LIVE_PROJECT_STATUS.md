@@ -1,7 +1,7 @@
 ﻿# LIVE PROJECT STATUS — MX-Astro
 
-- **Huidige Versie:** `v00.001.008`
-- **Repository:** `MX-Astro` (`D:\GIT\GIT-PROJECTS\MX-LOGI\ASTRO`)
+- **Huidige Versie:** `v00.001.018`
+- **Repository:** `MX-Astro` (`https://github.com/cabolet/MX-Astro.git`, lokaal `D:\GIT\GIT-PROJECTS\MX-LOGI\ASTRO`)
 - **Doel:** Logitech MX Creative Keypad C# plugin (`McaAstroPlugin`) met virtueel 3x3 menusysteem en 2-weg WebSocket-koppeling naar `MCA-ASTRO` (`https://mca-astro.cabolet.net`), portable verpakt als `.lplug4`.
 
 ## Huidige Status
