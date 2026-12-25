@@ -13,3 +13,7 @@
 ### 3. NuGet Security Fix & GitHub Push (`v00.001.018`)
 - `YamlDotNet 18.1.2` toegevoegd aan `McaAstroPlugin.csproj` (lost `NU1903` op), dubbele `obj\`-map opgeschoond, `Release` build + `logiplugintool pack` + `verify` + live reload in `LogiPluginService` geverifieerd (`0 Error(s)`).
 - Repository `MX-Astro` gekoppeld aan `https://github.com/cabolet/MX-Astro.git` en gepusht naar `main`.
+
+### 4. HoroscopeRadix Submenu & Directe Chart/Progression Acties (`v00.001.022`)
+- `MenuPageId.HoroscopeRadix` toegevoegd achter knop 6 (*Horoscope*) van het Horoscope-submenu met: `Radix`, `Progress Year`, `Progress Day`, `Interpretation`, `Chart`, `Progressions`, `Progression Chart` en `Back` (Slot 9).
+- `AstroBrowserBridge.cs` en `mx_astro_bridge.js` uitgebreid met `action`-commando's (`openChart`, `openProgressions`, `openProgressionChart`), inclusief `sessionStorage` fallback als de actie vanaf een ander tabblad wordt ingedrukt.

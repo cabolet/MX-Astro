@@ -13,6 +13,7 @@ namespace Loupedeck.McaAstroPlugin.Services
     {
         Main,
         Horoscope,
+        HoroscopeRadix,
         AdminTools,
         Ai,
     }
@@ -53,7 +54,8 @@ namespace Loupedeck.McaAstroPlugin.Services
         String AccentHex = "#3b82f6",
         AstroIconKind Icon = AstroIconKind.None,
         Boolean IsBack = false,
-        Boolean IsOpenBrowser = false);
+        Boolean IsOpenBrowser = false,
+        String ActionName = null);
 
     public static class AstroMenuDefinition
     {
@@ -79,8 +81,20 @@ namespace Loupedeck.McaAstroPlugin.Services
                     new("Aspects", "/ASPECTS/Aspects", null, "#f59e0b", AstroIconKind.Aspects),
                     new("Matrix", "/ASPECTS/AspectMatrix", null, "#f59e0b", AstroIconKind.AspectMatrix),
                     new("Chart", "/HOROSCOPE/Chart_Wrapper", null, "#f59e0b", AstroIconKind.ChartWheel),
-                    new("Horoscope", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#f59e0b", AstroIconKind.HoroscopeWheel),
+                    new("Horoscope", "/HOROSCOPE/Horoscope?horoTab=Radix", MenuPageId.HoroscopeRadix, "#f59e0b", AstroIconKind.HoroscopeWheel),
                     new("Biorhythm", "/BIORHYTHM/Biorhythm", null, "#f59e0b", AstroIconKind.Biorhythm),
+                    null,
+                    new("Back", null, null, "#94a3b8", AstroIconKind.BackArrow, IsBack: true),
+                },
+                [MenuPageId.HoroscopeRadix] = new AstroMenuItem[9]
+                {
+                    new("Radix", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#f59e0b", AstroIconKind.RadixSun),
+                    new("Progress\nYear", "/CALENDAR/ProgressionCalculator?horoTab=ProgressYear", null, "#f59e0b", AstroIconKind.SystemBars),
+                    new("Progress\nDay", "/HOROSCOPE/Horoscope?horoTab=ProgressDay", null, "#f59e0b", AstroIconKind.Planets),
+                    new("Interpre-\ntation", "/HOROSCOPE/Horoscope?horoTab=Explanation", null, "#f59e0b", AstroIconKind.About),
+                    new("Chart", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#38bdf8", AstroIconKind.ChartWheel, ActionName: "openChart"),
+                    new("Progres-\nsions", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#06b6d4", AstroIconKind.AspectMatrix, ActionName: "openProgressions"),
+                    new("Progress\nChart", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#22c55e", AstroIconKind.HoroscopeWheel, ActionName: "openProgressionChart"),
                     null,
                     new("Back", null, null, "#94a3b8", AstroIconKind.BackArrow, IsBack: true),
                 },

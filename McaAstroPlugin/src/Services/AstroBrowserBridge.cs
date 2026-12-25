@@ -131,7 +131,11 @@ namespace Loupedeck.McaAstroPlugin.Services
                 return;
             }
 
-            if (!String.IsNullOrEmpty(item.UrlPath))
+            if (!String.IsNullOrEmpty(item.ActionName))
+            {
+                _ = this.SendActionOrOpenAsync(item.ActionName, item.UrlPath ?? "/HOROSCOPE/Horoscope?horoTab=Radix");
+            }
+            else if (!String.IsNullOrEmpty(item.UrlPath))
             {
                 _ = this.NavigateOrOpenAsync(item.UrlPath);
             }
@@ -172,7 +176,7 @@ namespace Loupedeck.McaAstroPlugin.Services
         {
             MenuPageId? target = sectionName?.ToUpperInvariant() switch
             {
-                "HOROSCOPE" => MenuPageId.Horoscope,
+                "HOROSCOPE" => this.CurrentMenu == MenuPageId.HoroscopeRadix ? MenuPageId.HoroscopeRadix : MenuPageId.Horoscope,
                 "ADMIN" or "ADMINTOOLS" => MenuPageId.AdminTools,
                 "AI" => MenuPageId.Ai,
                 "HOME" or "KABALLA" or "ICHING" or "TAROT" or "ABOUT" => MenuPageId.Main,
@@ -207,6 +211,37 @@ namespace Loupedeck.McaAstroPlugin.Services
             {
                 this.StateChanged?.Invoke();
             }
+        }
+
+        private async Task SendActionOrOpenAsync(String actionName, String fallbackPath)
+        {
+            var payload = JsonSerializer.Serialize(new { type = "action", action = actionName, fallbackPath });
+            var bytes = Encoding.UTF8.GetBytes(payload);
+            WebSocket activeSocket = null;
+
+            lock (this._sync)
+            {
+                this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
+                if (this._clients.Count > 0)
+                {
+                    activeSocket = this._clients[^1];
+                }
+            }
+
+            if (activeSocket != null)
+            {
+                try
+                {
+                    await activeSocket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    PluginLog.Warning($"Failed to send action command to WebSocket: {ex.Message}");
+                }
+            }
+
+            this.OpenDefaultBrowser(fallbackPath);
         }
 
         private async Task NavigateOrOpenAsync(String urlPath)
