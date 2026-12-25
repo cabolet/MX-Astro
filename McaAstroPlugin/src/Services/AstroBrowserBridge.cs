@@ -30,6 +30,7 @@ namespace Loupedeck.McaAstroPlugin.Services
         private readonly Stack<MenuPageId> _history = new();
         private readonly List<WebSocket> _clients = new();
         private readonly HashSet<WebSocket> _zoomClients = new();
+        private readonly HashSet<WebSocket> _popupClients = new();
         private Int32 _pendingZoomDelta;
         private Boolean _pendingZoomReset;
         private Int32 _zoomFlushScheduled;
@@ -356,9 +357,13 @@ namespace Loupedeck.McaAstroPlugin.Services
             lock (this._sync)
             {
                 this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
-                if (this._clients.Count > 0)
+                for (var i = this._clients.Count - 1; i >= 0; i--)
                 {
-                    activeSocket = this._clients[^1];
+                    if (!this._popupClients.Contains(this._clients[i]))
+                    {
+                        activeSocket = this._clients[i];
+                        break;
+                    }
                 }
             }
 
@@ -387,9 +392,13 @@ namespace Loupedeck.McaAstroPlugin.Services
             lock (this._sync)
             {
                 this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
-                if (this._clients.Count > 0)
+                for (var i = this._clients.Count - 1; i >= 0; i--)
                 {
-                    activeSocket = this._clients[^1];
+                    if (!this._popupClients.Contains(this._clients[i]))
+                    {
+                        activeSocket = this._clients[i];
+                        break;
+                    }
                 }
             }
 
@@ -502,8 +511,18 @@ namespace Loupedeck.McaAstroPlugin.Services
                         else if (msgType == "zoomReady" &&
                             doc.RootElement.TryGetProperty("ready", out var readyProp))
                         {
+                            var isPopup = doc.RootElement.TryGetProperty("isPopup", out var popProp) && popProp.GetBoolean();
                             lock (this._sync)
                             {
+                                if (isPopup)
+                                {
+                                    this._popupClients.Add(ws);
+                                }
+                                else
+                                {
+                                    this._popupClients.Remove(ws);
+                                }
+
                                 if (readyProp.GetBoolean())
                                 {
                                     this._zoomClients.Add(ws);
@@ -528,6 +547,7 @@ namespace Loupedeck.McaAstroPlugin.Services
                 {
                     this._clients.Remove(ws);
                     this._zoomClients.Remove(ws);
+                    this._popupClients.Remove(ws);
                     this._clients.RemoveAll(c => c.State != WebSocketState.Open);
                     if (this._clients.Count == 0 && this._lastReportedConnected)
                     {
