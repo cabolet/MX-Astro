@@ -354,9 +354,13 @@ namespace Loupedeck.McaAstroPlugin.Services
             var bytes = Encoding.UTF8.GetBytes(payload);
             WebSocket activeSocket = null;
 
+            Int32 totalClients;
+            Int32 popupClients;
             lock (this._sync)
             {
                 this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
+                totalClients = this._clients.Count;
+                popupClients = this._popupClients.Count;
                 for (var i = this._clients.Count - 1; i >= 0; i--)
                 {
                     if (!this._popupClients.Contains(this._clients[i]))
@@ -366,6 +370,8 @@ namespace Loupedeck.McaAstroPlugin.Services
                     }
                 }
             }
+
+            PluginLog.Info($"SendActionOrOpenAsync action={actionName}, totalClients={totalClients}, popupClients={popupClients}, hasTarget={activeSocket != null}");
 
             if (activeSocket != null)
             {
@@ -389,9 +395,13 @@ namespace Loupedeck.McaAstroPlugin.Services
             var bytes = Encoding.UTF8.GetBytes(payload);
             WebSocket activeSocket = null;
 
+            Int32 totalClients;
+            Int32 popupClients;
             lock (this._sync)
             {
                 this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
+                totalClients = this._clients.Count;
+                popupClients = this._popupClients.Count;
                 for (var i = this._clients.Count - 1; i >= 0; i--)
                 {
                     if (!this._popupClients.Contains(this._clients[i]))
@@ -401,6 +411,8 @@ namespace Loupedeck.McaAstroPlugin.Services
                     }
                 }
             }
+
+            PluginLog.Info($"NavigateOrOpenAsync path={urlPath}, totalClients={totalClients}, popupClients={popupClients}, hasTarget={activeSocket != null}");
 
             if (activeSocket != null)
             {

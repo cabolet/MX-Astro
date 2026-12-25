@@ -95,7 +95,7 @@ namespace Loupedeck.McaAstroPlugin.Services
                     new("Chart", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#38bdf8", AstroIconKind.ChartWheel, ActionName: "openChart"),
                     new("Progres-\nsions", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#06b6d4", AstroIconKind.AspectMatrix, ActionName: "openProgressions"),
                     new("Progress\nChart", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#22c55e", AstroIconKind.HoroscopeWheel, ActionName: "openProgressionChart"),
-                    null,
+                    new("Close\nPopups", null, null, "#ef4444", AstroIconKind.BackArrow, ActionName: "closeAllPopups"),
                     new("Back", null, null, "#94a3b8", AstroIconKind.BackArrow, IsBack: true),
                 },
                 [MenuPageId.AdminTools] = new AstroMenuItem[9]
