@@ -26,9 +26,13 @@ namespace Loupedeck.McaAstroPlugin.Services
         private const String ListenerPrefix = "http://127.0.0.1:58765/";
 
         private readonly Object _sync = new();
+        private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Stack<MenuPageId> _history = new();
         private readonly List<WebSocket> _clients = new();
         private readonly HashSet<WebSocket> _zoomClients = new();
+        private Int32 _pendingZoomDelta;
+        private Boolean _pendingZoomReset;
+        private Int32 _zoomFlushScheduled;
 
         private HttpListener _listener;
         private CancellationTokenSource _cts;
@@ -253,6 +257,57 @@ namespace Loupedeck.McaAstroPlugin.Services
             }
         }
 
+        public void QueueZoom(Int32 diff, Boolean reset)
+        {
+            lock (this._sync)
+            {
+                if (reset)
+                {
+                    this._pendingZoomReset = true;
+                    this._pendingZoomDelta = 0;
+                }
+                else
+                {
+                    this._pendingZoomDelta += diff;
+                }
+            }
+
+            if (Interlocked.CompareExchange(ref this._zoomFlushScheduled, 1, 0) == 0)
+            {
+                _ = Task.Run(this.FlushZoomAsync);
+            }
+        }
+
+        private async Task FlushZoomAsync()
+        {
+            try
+            {
+                await Task.Delay(35);
+                Int32 delta;
+                Boolean reset;
+                lock (this._sync)
+                {
+                    delta = this._pendingZoomDelta;
+                    reset = this._pendingZoomReset;
+                    this._pendingZoomDelta = 0;
+                    this._pendingZoomReset = false;
+                }
+
+                if (reset || delta != 0)
+                {
+                    await this.BroadcastZoomAsync(delta, reset);
+                }
+            }
+            catch (Exception ex)
+            {
+                PluginLog.Warning($"FlushZoomAsync error: {ex.Message}");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref this._zoomFlushScheduled, 0);
+            }
+        }
+
         public async Task BroadcastZoomAsync(Int32 diff, Boolean reset)
         {
             var payload = JsonSerializer.Serialize(new { type = "zoom", delta = diff, reset });
@@ -265,16 +320,30 @@ namespace Loupedeck.McaAstroPlugin.Services
                 sockets = new List<WebSocket>(this._clients);
             }
 
-            foreach (var ws in sockets)
+            await this._sendLock.WaitAsync();
+            try
             {
-                try
+                foreach (var ws in sockets)
                 {
-                    await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                    if (ws.State != WebSocketState.Open)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        using var cts = new CancellationTokenSource(500);
+                        await ws.SendAsync(bytes, WebSocketMessageType.Text, true, cts.Token);
+                    }
+                    catch
+                    {
+                        // Ignore stale sockets during broadcast.
+                    }
                 }
-                catch
-                {
-                    // Ignore stale sockets during broadcast.
-                }
+            }
+            finally
+            {
+                this._sendLock.Release();
             }
         }
 

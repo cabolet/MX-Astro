@@ -21,11 +21,13 @@ namespace Loupedeck.McaAstroPlugin.Actions
 
         protected override void ApplyAdjustment(String actionParameter, Int32 diff)
         {
-            if (AstroBrowserBridge.Instance.HasActiveChartZoom)
+            var hasChart = AstroBrowserBridge.Instance.HasActiveChartZoom;
+            PluginLog.Info($"AstroZoomAdjustment.ApplyAdjustment diff={diff}, hasChart={hasChart}");
+            if (hasChart)
             {
                 this._zoomPercent = Math.Clamp(this._zoomPercent + (diff * 5), 50, 200);
                 this.AdjustmentValueChanged();
-                _ = AstroBrowserBridge.Instance.BroadcastZoomAsync(diff, reset: false);
+                AstroBrowserBridge.Instance.QueueZoom(diff, reset: false);
             }
             else
             {
@@ -40,7 +42,7 @@ namespace Loupedeck.McaAstroPlugin.Actions
             {
                 this._zoomPercent = 100;
                 this.AdjustmentValueChanged();
-                _ = AstroBrowserBridge.Instance.BroadcastZoomAsync(0, reset: true);
+                AstroBrowserBridge.Instance.QueueZoom(0, reset: true);
             }
             else
             {
