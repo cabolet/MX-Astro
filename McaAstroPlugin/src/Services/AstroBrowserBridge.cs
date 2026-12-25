@@ -236,6 +236,77 @@ namespace Loupedeck.McaAstroPlugin.Services
         [DllImport("user32.dll")]
         private static extern void keybd_event(Byte bVk, Byte bScan, UInt32 dwFlags, UIntPtr dwExtraInfo);
 
+        private delegate Boolean EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern Boolean EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern Int32 GetWindowText(IntPtr hWnd, StringBuilder lpString, Int32 nMaxCount);
+
+        [DllImport("user32.dll")]
+        private static extern Boolean IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern Boolean IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern Boolean ShowWindow(IntPtr hWnd, Int32 nCmdShow);
+
+        [DllImport("user32.dll")]
+        private static extern Boolean SetForegroundWindow(IntPtr hWnd);
+
+        private static void BringWindowToFrontByTitle(params String[] titleParts)
+        {
+            if (titleParts == null || titleParts.Length == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                IntPtr found = IntPtr.Zero;
+                EnumWindows((hWnd, _) =>
+                {
+                    if (!IsWindowVisible(hWnd))
+                    {
+                        return true;
+                    }
+
+                    var sb = new StringBuilder(256);
+                    if (GetWindowText(hWnd, sb, sb.Capacity) > 0)
+                    {
+                        var title = sb.ToString();
+                        foreach (var part in titleParts)
+                        {
+                            if (!String.IsNullOrWhiteSpace(part) &&
+                                title.Contains(part, StringComparison.OrdinalIgnoreCase))
+                            {
+                                found = hWnd;
+                                return false;
+                            }
+                        }
+                    }
+
+                    return true;
+                }, IntPtr.Zero);
+
+                if (found != IntPtr.Zero)
+                {
+                    if (IsIconic(found))
+                    {
+                        ShowWindow(found, 9);
+                    }
+
+                    SetForegroundWindow(found);
+                }
+            }
+            catch
+            {
+                // Ignore foreground focus restrictions.
+            }
+        }
+
         public void SendSystemVolume(Int32 diff, Boolean mute)
         {
             const Byte vkVolumeMute = 0xAD;
@@ -388,6 +459,18 @@ namespace Loupedeck.McaAstroPlugin.Services
                 try
                 {
                     await activeSocket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                    if (actionName == "openChart")
+                    {
+                        _ = Task.Delay(200).ContinueWith(_ => BringWindowToFrontByTitle("MCA-ASTRO Chart", "Birth-Progression"));
+                    }
+                    else if (actionName == "openProgressionChart")
+                    {
+                        _ = Task.Delay(200).ContinueWith(_ => BringWindowToFrontByTitle("Progress Chart", "Progression Day"));
+                    }
+                    else if (actionName == "openProgressions")
+                    {
+                        BringWindowToFrontByTitle("MCA Platform");
+                    }
                     return;
                 }
                 catch (Exception ex)
@@ -438,6 +521,7 @@ namespace Loupedeck.McaAstroPlugin.Services
                 try
                 {
                     await activeSocket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+                    BringWindowToFrontByTitle("MCA Platform");
                     return;
                 }
                 catch (Exception ex)
