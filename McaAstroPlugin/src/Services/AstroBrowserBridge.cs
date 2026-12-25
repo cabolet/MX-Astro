@@ -31,6 +31,7 @@ namespace Loupedeck.McaAstroPlugin.Services
         private readonly List<WebSocket> _clients = new();
         private readonly HashSet<WebSocket> _zoomClients = new();
         private readonly HashSet<WebSocket> _popupClients = new();
+        private WebSocket _lastActiveTab;
         private Int32 _pendingZoomDelta;
         private Boolean _pendingZoomReset;
         private Int32 _zoomFlushScheduled;
@@ -361,12 +362,21 @@ namespace Loupedeck.McaAstroPlugin.Services
                 this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
                 totalClients = this._clients.Count;
                 popupClients = this._popupClients.Count;
-                for (var i = this._clients.Count - 1; i >= 0; i--)
+                if (this._lastActiveTab != null &&
+                    this._lastActiveTab.State == WebSocketState.Open &&
+                    !this._popupClients.Contains(this._lastActiveTab))
                 {
-                    if (!this._popupClients.Contains(this._clients[i]))
+                    activeSocket = this._lastActiveTab;
+                }
+                else
+                {
+                    for (var i = this._clients.Count - 1; i >= 0; i--)
                     {
-                        activeSocket = this._clients[i];
-                        break;
+                        if (!this._popupClients.Contains(this._clients[i]))
+                        {
+                            activeSocket = this._clients[i];
+                            break;
+                        }
                     }
                 }
             }
@@ -402,12 +412,21 @@ namespace Loupedeck.McaAstroPlugin.Services
                 this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
                 totalClients = this._clients.Count;
                 popupClients = this._popupClients.Count;
-                for (var i = this._clients.Count - 1; i >= 0; i--)
+                if (this._lastActiveTab != null &&
+                    this._lastActiveTab.State == WebSocketState.Open &&
+                    !this._popupClients.Contains(this._lastActiveTab))
                 {
-                    if (!this._popupClients.Contains(this._clients[i]))
+                    activeSocket = this._lastActiveTab;
+                }
+                else
+                {
+                    for (var i = this._clients.Count - 1; i >= 0; i--)
                     {
-                        activeSocket = this._clients[i];
-                        break;
+                        if (!this._popupClients.Contains(this._clients[i]))
+                        {
+                            activeSocket = this._clients[i];
+                            break;
+                        }
                     }
                 }
             }
@@ -520,6 +539,16 @@ namespace Loupedeck.McaAstroPlugin.Services
                         {
                             this.SyncMenuFromBrowser(secProp.GetString());
                         }
+                        else if (msgType == "activeTab")
+                        {
+                            lock (this._sync)
+                            {
+                                if (!this._popupClients.Contains(ws))
+                                {
+                                    this._lastActiveTab = ws;
+                                }
+                            }
+                        }
                         else if (msgType == "zoomReady" &&
                             doc.RootElement.TryGetProperty("ready", out var readyProp))
                         {
@@ -560,6 +589,10 @@ namespace Loupedeck.McaAstroPlugin.Services
                     this._clients.Remove(ws);
                     this._zoomClients.Remove(ws);
                     this._popupClients.Remove(ws);
+                    if (this._lastActiveTab == ws)
+                    {
+                        this._lastActiveTab = null;
+                    }
                     this._clients.RemoveAll(c => c.State != WebSocketState.Open);
                     if (this._clients.Count == 0 && this._lastReportedConnected)
                     {
