@@ -12,6 +12,7 @@ namespace Loupedeck.McaAstroPlugin.Services
     using System.IO;
     using System.Net;
     using System.Net.WebSockets;
+    using System.Runtime.InteropServices;
     using System.Text;
     using System.Text.Json;
     using System.Threading;
@@ -27,6 +28,7 @@ namespace Loupedeck.McaAstroPlugin.Services
         private readonly Object _sync = new();
         private readonly Stack<MenuPageId> _history = new();
         private readonly List<WebSocket> _clients = new();
+        private readonly HashSet<WebSocket> _zoomClients = new();
 
         private HttpListener _listener;
         private CancellationTokenSource _cts;
@@ -42,6 +44,18 @@ namespace Loupedeck.McaAstroPlugin.Services
                 {
                     this._clients.RemoveAll(ws => ws.State != WebSocketState.Open);
                     return this._clients.Count > 0;
+                }
+            }
+        }
+
+        public Boolean HasActiveChartZoom
+        {
+            get
+            {
+                lock (this._sync)
+                {
+                    this._zoomClients.RemoveWhere(ws => ws.State != WebSocketState.Open);
+                    return this._zoomClients.Count > 0;
                 }
             }
         }
@@ -210,6 +224,32 @@ namespace Loupedeck.McaAstroPlugin.Services
             if (changed)
             {
                 this.StateChanged?.Invoke();
+            }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern void keybd_event(Byte bVk, Byte bScan, UInt32 dwFlags, UIntPtr dwExtraInfo);
+
+        public void SendSystemVolume(Int32 diff, Boolean mute)
+        {
+            const Byte vkVolumeMute = 0xAD;
+            const Byte vkVolumeDown = 0xAE;
+            const Byte vkVolumeUp = 0xAF;
+            const UInt32 keyeventfKeyup = 0x0002;
+
+            if (mute)
+            {
+                keybd_event(vkVolumeMute, 0, 0, UIntPtr.Zero);
+                keybd_event(vkVolumeMute, 0, keyeventfKeyup, UIntPtr.Zero);
+                return;
+            }
+
+            var key = diff > 0 ? vkVolumeUp : vkVolumeDown;
+            var steps = Math.Clamp(Math.Abs(diff), 1, 10);
+            for (var i = 0; i < steps; i++)
+            {
+                keybd_event(key, 0, 0, UIntPtr.Zero);
+                keybd_event(key, 0, keyeventfKeyup, UIntPtr.Zero);
             }
         }
 
@@ -382,11 +422,29 @@ namespace Loupedeck.McaAstroPlugin.Services
 
                     var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
                     using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("type", out var typeProp) &&
-                        typeProp.GetString() == "section" &&
-                        doc.RootElement.TryGetProperty("section", out var secProp))
+                    if (doc.RootElement.TryGetProperty("type", out var typeProp))
                     {
-                        this.SyncMenuFromBrowser(secProp.GetString());
+                        var msgType = typeProp.GetString();
+                        if (msgType == "section" &&
+                            doc.RootElement.TryGetProperty("section", out var secProp))
+                        {
+                            this.SyncMenuFromBrowser(secProp.GetString());
+                        }
+                        else if (msgType == "zoomReady" &&
+                            doc.RootElement.TryGetProperty("ready", out var readyProp))
+                        {
+                            lock (this._sync)
+                            {
+                                if (readyProp.GetBoolean())
+                                {
+                                    this._zoomClients.Add(ws);
+                                }
+                                else
+                                {
+                                    this._zoomClients.Remove(ws);
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -400,6 +458,7 @@ namespace Loupedeck.McaAstroPlugin.Services
                 lock (this._sync)
                 {
                     this._clients.Remove(ws);
+                    this._zoomClients.Remove(ws);
                     this._clients.RemoveAll(c => c.State != WebSocketState.Open);
                     if (this._clients.Count == 0 && this._lastReportedConnected)
                     {

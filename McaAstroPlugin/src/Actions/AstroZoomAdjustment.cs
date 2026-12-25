@@ -1,8 +1,8 @@
 ﻿/*
  * Project : MX-Astro (McaAstroPlugin)
  * File    : AstroZoomAdjustment.cs
- * Version : 00.001.023
- * Purpose : Connects the Logitech MX Dialpad rotation & press to MCA-ASTRO chart zoom.
+ * Version : 00.001.026
+ * Purpose : Connects the Logitech MX Dialpad to MCA-ASTRO chart zoom when a chart is open, and system volume otherwise.
  */
 namespace Loupedeck.McaAstroPlugin.Actions
 {
@@ -15,24 +15,41 @@ namespace Loupedeck.McaAstroPlugin.Actions
         private Int32 _zoomPercent = 100;
 
         public AstroZoomAdjustment()
-            : base(displayName: "Chart Zoom", description: "Zooms the active MCA-ASTRO horoscope chart", groupName: "MCA Astro", hasReset: true)
+            : base(displayName: "Chart Zoom / Vol", description: "Zooms an open MCA-ASTRO chart, or adjusts Windows volume when no chart is open", groupName: "MCA Astro", hasReset: true)
         {
         }
 
         protected override void ApplyAdjustment(String actionParameter, Int32 diff)
         {
-            this._zoomPercent = Math.Clamp(this._zoomPercent + (diff * 5), 50, 200);
-            this.AdjustmentValueChanged();
-            _ = AstroBrowserBridge.Instance.BroadcastZoomAsync(diff, reset: false);
+            if (AstroBrowserBridge.Instance.HasActiveChartZoom)
+            {
+                this._zoomPercent = Math.Clamp(this._zoomPercent + (diff * 5), 50, 200);
+                this.AdjustmentValueChanged();
+                _ = AstroBrowserBridge.Instance.BroadcastZoomAsync(diff, reset: false);
+            }
+            else
+            {
+                AstroBrowserBridge.Instance.SendSystemVolume(diff, mute: false);
+                this.AdjustmentValueChanged();
+            }
         }
 
         protected override void RunCommand(String actionParameter)
         {
-            this._zoomPercent = 100;
-            this.AdjustmentValueChanged();
-            _ = AstroBrowserBridge.Instance.BroadcastZoomAsync(0, reset: true);
+            if (AstroBrowserBridge.Instance.HasActiveChartZoom)
+            {
+                this._zoomPercent = 100;
+                this.AdjustmentValueChanged();
+                _ = AstroBrowserBridge.Instance.BroadcastZoomAsync(0, reset: true);
+            }
+            else
+            {
+                AstroBrowserBridge.Instance.SendSystemVolume(0, mute: true);
+                this.AdjustmentValueChanged();
+            }
         }
 
-        protected override String GetAdjustmentValue(String actionParameter) => $"{this._zoomPercent}%";
+        protected override String GetAdjustmentValue(String actionParameter) =>
+            AstroBrowserBridge.Instance.HasActiveChartZoom ? $"{this._zoomPercent}%" : "Vol";
     }
 }
