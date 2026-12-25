@@ -73,7 +73,9 @@ namespace Loupedeck.McaAstroPlugin.Actions
             catch (Exception ex)
             {
                 PluginLog.Error(ex, $"GetCommandImage failed for {actionParameter}");
-                return null;
+                using var fallback = new BitmapBuilder(imageSize);
+                fallback.Clear(new BitmapColor(11, 30, 54));
+                return fallback.ToImage();
             }
         }
 
