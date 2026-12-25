@@ -1,8 +1,8 @@
 ﻿/*
  * Project : MX-Astro (McaAstroPlugin)
  * File    : AstroMenuDefinition.cs
- * Version : 00.001.001
- * Purpose : Defines the 3x3 MX Creative Keypad menu screens and routes for MCA-ASTRO.
+ * Version : 00.001.006
+ * Purpose : Defines the 3x3 MX Creative Keypad menu screens, icons, and routes for MCA-ASTRO.
  */
 namespace Loupedeck.McaAstroPlugin.Services
 {
@@ -14,7 +14,36 @@ namespace Loupedeck.McaAstroPlugin.Services
         Main,
         Horoscope,
         AdminTools,
-        Ai
+        Ai,
+    }
+
+    public enum AstroIconKind
+    {
+        None,
+        Home,
+        Kaballa,
+        HoroscopeWheel,
+        IChing,
+        Tarot,
+        About,
+        AdminGear,
+        AiNetwork,
+        OpenBrowser,
+        RadixSun,
+        Planets,
+        Aspects,
+        AspectMatrix,
+        ChartWheel,
+        Biorhythm,
+        SystemBars,
+        Members,
+        AiInput,
+        AiFinetune,
+        AiMerge,
+        AiExport,
+        AiChat,
+        ServerStatus,
+        BackArrow,
     }
 
     public sealed record AstroMenuItem(
@@ -22,6 +51,7 @@ namespace Loupedeck.McaAstroPlugin.Services
         String UrlPath,
         MenuPageId? TargetSubmenu = null,
         String AccentHex = "#3b82f6",
+        AstroIconKind Icon = AstroIconKind.None,
         Boolean IsBack = false,
         Boolean IsOpenBrowser = false);
 
@@ -32,52 +62,52 @@ namespace Loupedeck.McaAstroPlugin.Services
             {
                 [MenuPageId.Main] = new AstroMenuItem[9]
                 {
-                    new("Home", "/", null, "#38bdf8"),
-                    new("Kaballa", "/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc", null, "#a855f7"),
-                    new("Horoscope", "/FRAMESET/CONTENT/HoroscopeRadix?horoTab=Main", MenuPageId.Horoscope, "#f59e0b"),
-                    new("iChing", "/FRAMESET/CONTENT/iching", null, "#10b981"),
-                    new("Tarot", "/FRAMESET/CONTENT/tarot", null, "#ec4899"),
-                    new("About", "/FRAMESET/CONTENT/AboutUs", null, "#64748b"),
-                    new("Admin\nTools", "/FRAMESET/CONTENT/ADMINTOOLS/Admintools", MenuPageId.AdminTools, "#ef4444"),
-                    new("AI", "/AI/Index", MenuPageId.Ai, "#06b6d4"),
-                    new("Open\nAstro", "/", null, "#22c55e", IsOpenBrowser: true)
+                    new("Home", "/", null, "#38bdf8", AstroIconKind.Home),
+                    new("Kaballa", "/FRAMESET/CONTENT/v2_045_XXX_Kaballa_Calc", null, "#a855f7", AstroIconKind.Kaballa),
+                    new("Horoscope", "/FRAMESET/CONTENT/HoroscopeRadix?horoTab=Main", MenuPageId.Horoscope, "#f59e0b", AstroIconKind.HoroscopeWheel),
+                    new("iChing", "/FRAMESET/CONTENT/iching", null, "#10b981", AstroIconKind.IChing),
+                    new("Tarot", "/FRAMESET/CONTENT/tarot", null, "#ec4899", AstroIconKind.Tarot),
+                    new("About", "/FRAMESET/CONTENT/AboutUs", null, "#94a3b8", AstroIconKind.About),
+                    new("Admin Tools", "/FRAMESET/CONTENT/ADMINTOOLS/Admintools", MenuPageId.AdminTools, "#ef4444", AstroIconKind.AdminGear),
+                    new("AI", "/AI/Index", MenuPageId.Ai, "#06b6d4", AstroIconKind.AiNetwork),
+                    new("Open Astro", "/", null, "#22c55e", AstroIconKind.OpenBrowser, IsOpenBrowser: true),
                 },
                 [MenuPageId.Horoscope] = new AstroMenuItem[9]
                 {
-                    new("Radix", "/RADIX/Calculate", null, "#f59e0b"),
-                    new("Planets", "/PLANETS/Planets", null, "#f59e0b"),
-                    new("Aspects", "/ASPECTS/Aspects", null, "#f59e0b"),
-                    new("Aspect\nMatrix", "/ASPECTS/AspectMatrix", null, "#f59e0b"),
-                    new("Chart", "/HOROSCOPE/Chart_Wrapper", null, "#f59e0b"),
-                    new("Horoscope", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#f59e0b"),
-                    new("Biorhythm", "/BIORHYTHM/Biorhythm", null, "#f59e0b"),
+                    new("Radix", "/RADIX/Calculate", null, "#f59e0b", AstroIconKind.RadixSun),
+                    new("Planets", "/PLANETS/Planets", null, "#f59e0b", AstroIconKind.Planets),
+                    new("Aspects", "/ASPECTS/Aspects", null, "#f59e0b", AstroIconKind.Aspects),
+                    new("Matrix", "/ASPECTS/AspectMatrix", null, "#f59e0b", AstroIconKind.AspectMatrix),
+                    new("Chart", "/HOROSCOPE/Chart_Wrapper", null, "#f59e0b", AstroIconKind.ChartWheel),
+                    new("Horoscope", "/HOROSCOPE/Horoscope?horoTab=Radix", null, "#f59e0b", AstroIconKind.HoroscopeWheel),
+                    new("Biorhythm", "/BIORHYTHM/Biorhythm", null, "#f59e0b", AstroIconKind.Biorhythm),
                     null,
-                    new("Back", null, null, "#94a3b8", IsBack: true)
+                    new("Back", null, null, "#94a3b8", AstroIconKind.BackArrow, IsBack: true),
                 },
                 [MenuPageId.AdminTools] = new AstroMenuItem[9]
                 {
-                    new("Kaballa", "/FRAMESET/CONTENT/ADMINTOOLS/Kaballa", null, "#ef4444"),
-                    new("System", "/FRAMESET/CONTENT/ADMINTOOLS/System", null, "#ef4444"),
-                    new("Astro", "/FRAMESET/CONTENT/ADMINTOOLS/Astro", null, "#ef4444"),
-                    new("Tarot", "/FRAMESET/CONTENT/ADMINTOOLS/Tarot", null, "#ef4444"),
-                    new("Radix", "/FRAMESET/CONTENT/ADMINTOOLS/Radix", null, "#ef4444"),
-                    new("iChing", "/FRAMESET/CONTENT/ADMINTOOLS/iChing", null, "#ef4444"),
-                    new("Members", "/FRAMESET/CONTENT/ADMINTOOLS/Members", null, "#ef4444"),
+                    new("Kaballa", "/FRAMESET/CONTENT/ADMINTOOLS/Kaballa", null, "#ef4444", AstroIconKind.Kaballa),
+                    new("System", "/FRAMESET/CONTENT/ADMINTOOLS/System", null, "#ef4444", AstroIconKind.SystemBars),
+                    new("Astro", "/FRAMESET/CONTENT/ADMINTOOLS/Astro", null, "#ef4444", AstroIconKind.HoroscopeWheel),
+                    new("Tarot", "/FRAMESET/CONTENT/ADMINTOOLS/Tarot", null, "#ef4444", AstroIconKind.Tarot),
+                    new("Radix", "/FRAMESET/CONTENT/ADMINTOOLS/Radix", null, "#ef4444", AstroIconKind.RadixSun),
+                    new("iChing", "/FRAMESET/CONTENT/ADMINTOOLS/iChing", null, "#ef4444", AstroIconKind.IChing),
+                    new("Members", "/FRAMESET/CONTENT/ADMINTOOLS/Members", null, "#ef4444", AstroIconKind.Members),
                     null,
-                    new("Back", null, null, "#94a3b8", IsBack: true)
+                    new("Back", null, null, "#94a3b8", AstroIconKind.BackArrow, IsBack: true),
                 },
                 [MenuPageId.Ai] = new AstroMenuItem[9]
                 {
-                    new("Input", "/AI/Index?step=input", null, "#06b6d4"),
-                    new("Finetune", "/AI/Index?step=finetune", null, "#06b6d4"),
-                    new("Merge", "/AI/Index?step=merge", null, "#06b6d4"),
-                    new("Export", "/AI/Index?step=export", null, "#06b6d4"),
-                    new("Chat", "/AI/Chat", null, "#06b6d4"),
-                    new("Server\nStatus", "/AI/ServerStatus", null, "#06b6d4"),
+                    new("Input", "/AI/Index?step=input", null, "#06b6d4", AstroIconKind.AiInput),
+                    new("Finetune", "/AI/Index?step=finetune", null, "#06b6d4", AstroIconKind.AiFinetune),
+                    new("Merge", "/AI/Index?step=merge", null, "#06b6d4", AstroIconKind.AiMerge),
+                    new("Export", "/AI/Index?step=export", null, "#06b6d4", AstroIconKind.AiExport),
+                    new("Chat", "/AI/Chat", null, "#06b6d4", AstroIconKind.AiChat),
+                    new("Status", "/AI/ServerStatus", null, "#06b6d4", AstroIconKind.ServerStatus),
                     null,
                     null,
-                    new("Back", null, null, "#94a3b8", IsBack: true)
-                }
+                    new("Back", null, null, "#94a3b8", AstroIconKind.BackArrow, IsBack: true),
+                },
             };
 
         public static AstroMenuItem GetSlot(MenuPageId menuId, Int32 slotIndex)

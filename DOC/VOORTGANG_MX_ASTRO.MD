@@ -5,3 +5,7 @@
 - `LogiPluginTool` (`6.5.0.3944`) geïnstalleerd en `McaAstroPlugin` (`net10.0`, `LogiPluginApi 6.*`) gegenereerd in `D:\GIT\GIT-PROJECTS\MX-LOGI\ASTRO\McaAstroPlugin`.
 - `AGENTS.md`, `LIVE_PROJECT_STATUS.md` en `build_version.txt` (startend bij `00.001.001`) ingericht.
 - Architectuur vastgelegd: 9 dynamische LCD-knoppen (virtuele schermen voor `Main`, `Horoscope`, `AdminTools`, `AI` + `Back` rechtsonder) + lokale loopback WebSocket-bridge (`ws://127.0.0.1:58765/ws`) + portable `.lplug4` bundel voor gebruik in Den Haag en Ouge.
+
+### 2. Custom Tile Graphics & Zonder Waarschuwing (`v00.001.008`)
+- `AstroTileRenderer.cs` toegevoegd met thema-gekleurde vector-iconen, accentbalken en statusindicator voor alle `Main`-, `Horoscope`-, `AdminTools`- en `AI`-tegels.
+- `LogiPluginService` herstart met `devmode = true` en `McaAstroPlugin.lplug4` (`v00.001.008`) opnieuw verpakt en geverifieerd; de knoppen draaien nu zonder `!`-waarschuwing op het MX Creative Keypad.

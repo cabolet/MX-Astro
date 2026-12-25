@@ -1,11 +1,12 @@
 ﻿# LIVE PROJECT STATUS — MX-Astro
 
-- **Huidige Versie:** `v00.001.004`
+- **Huidige Versie:** `v00.001.008`
 - **Repository:** `MX-Astro` (`D:\GIT\GIT-PROJECTS\MX-LOGI\ASTRO`)
 - **Doel:** Logitech MX Creative Keypad C# plugin (`McaAstroPlugin`) met virtueel 3x3 menusysteem en 2-weg WebSocket-koppeling naar `MCA-ASTRO` (`https://mca-astro.cabolet.net`), portable verpakt als `.lplug4`.
 
 ## Huidige Status
-- `McaAstroPlugin` gebouwd (`00.001.004`) met 9-slot virtueel menu (`Main`, `Horoscope`, `AdminTools`, `AI` + `Back` rechtsonder) en loopback WebSocket-bridge (`ws://127.0.0.1:58765/ws`).
+- `McaAstroPlugin` gebouwd (`v00.001.008`) met 9-slot virtueel menu (`Main`, `Horoscope`, `AdminTools`, `AI` + `Back` rechtsonder), aangepaste vector-iconen (`AstroTileRenderer.cs`), en loopback WebSocket-bridge (`ws://127.0.0.1:58765/ws`).
+- `devmode` geactiveerd en plugin schoon geladen op het MX Creative Keypad zonder `!`-waarschuwingen.
 - Portable pakket `dist\McaAstroPlugin.lplug4` verpakt en geverifieerd via `logiplugintool`.
 - `mx_astro_bridge.js` toegevoegd aan `MCA_Shared` (`_Global_Layout.cshtml`).
 
